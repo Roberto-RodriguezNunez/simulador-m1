@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador examen M1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact
+   IDEA a corrected exam answer sheet: ink, ticked boxes, green and red pen
+   PICTURE the question card itself, plus a grid of answer cells that fills with corrections
+   COLOUR paper white, ink, correction green, red pen, highlighter yellow for missed answers
+   TYPE Barlow Condensed for headings and figures + Atkinson Hyperlegible for text
+   LAYOUT laptop: question left, score sheet right; phone: slim sticky score, question, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--paper:light-dark(#fbfaf6,#1a2027);--ink:light-dark(#15191e,#e8ecef);--soft:light-dark(#5b6470,#9aa5b1);--rule:light-dark(#d9dde2,#2d3640);--blue:light-dark(#1d4ed8,#7ea6ff);--ok:light-dark(#11804a,#4cc38a);--okbg:light-dark(#e3f4ea,#143524);--bad:light-dark(#c8231b,#ff7a70);--badbg:light-dark(#fde8e6,#3d1a18);--miss:light-dark(#8a5a00,#f5c451);--missbg:light-dark(#fff1c2,#3a2f0f);--sel:light-dark(#e8eefc,#1e2a44)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+#ctl summary{display:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig-num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0}
+.top{padding:20px max(4vw,16px) 12px;border-bottom:1px solid var(--rule)}
+.top p{margin:4px 0 0;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible,.opt:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700;padding:0 22px}
+button:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:58px}
+.lbl{font-size:14px;color:var(--soft);margin-right:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px) 40px;max-width:1240px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:clamp(16px,3vw,30px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700;color:#fff}
+.t-IASI{background:#7c3aed}.t-FAE{background:#0e7490}.t-OEI{background:#b45309}.t-AC{background:#be185d}.t-IAC{background:#1d4ed8}.t-EX21{background:#15191e}
+.stem{font-size:clamp(18px,2vw,21px);line-height:1.45;margin:14px 0 6px;font-weight:700}
+.hint{font-size:14px;color:var(--soft);margin:0 0 14px}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:28px 22px minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;cursor:pointer;background:var(--bg)}
+.opt:hover{border-color:var(--soft)}
+.opt input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--blue)}
+.opt .k{font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.2;color:var(--soft);text-align:center}
+.opt.on{background:var(--sel);border-color:var(--blue)}
+.opt .note{display:block;font-size:14px;margin-top:6px}
+.opt .verdict{display:inline-block;font-size:13px;font-weight:700;margin-right:6px}
+.opt.r-ok{background:var(--okbg);border-color:var(--ok)}.opt.r-ok .verdict{color:var(--ok)}
+.opt.r-bad{background:var(--badbg);border-color:var(--bad)}.opt.r-bad .verdict{color:var(--bad)}
+.opt.r-miss{background:var(--missbg);border-color:var(--miss);border-style:dashed}.opt.r-miss .verdict{color:var(--miss)}
+.opt.r-quiet{opacity:.75}
+.opt.done{cursor:default}
+.mini{display:inline-block;font-size:12px;border:1px solid var(--rule);border-radius:5px;padding:0 6px;margin-left:4px;color:var(--soft);white-space:nowrap}
+.fix{display:block;margin-top:6px;padding:6px 8px;border-left:3px solid var(--blue);background:var(--sel);font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.qpts{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;margin-left:auto;white-space:nowrap}
+.expl{margin-top:18px;padding:14px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);font-size:15px}
+.expl h2{font-size:20px;margin:0 0 4px}
+.expl .src{font-size:13px;color:var(--soft);margin-top:6px}
+aside{display:grid;gap:16px;align-content:start}
+.score{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:end}
+.fig-num{font-size:clamp(56px,7vw,76px);line-height:.9;font-weight:700}
+.score small{display:block;color:var(--soft);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
+.stats div{border:1px solid var(--rule);border-radius:10px;padding:6px 4px}
+.stats b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:26px;line-height:1.1}
+.stats span{font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;color:var(--soft)}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:3px}
+.cell{aspect-ratio:1;min-height:0;padding:0;border-radius:4px;border:1.5px solid var(--rule);background:var(--bg);font-size:10px;color:var(--soft)}
+.cell.c-ok{background:var(--ok);border-color:var(--ok)}
+.cell.c-part{background:var(--miss);border-color:var(--miss)}
+.cell.c-bad{background:var(--bad);border-color:var(--bad)}
+.cell.c-zero{background:var(--rule)}
+.cell.cur{outline:3px solid var(--blue);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.panel h2{font-size:21px;margin:0 0 8px}
+.foot{font-size:13px;color:var(--soft)}
+.empty{padding:40px 0;text-align:center;color:var(--soft)}
+.banner{margin:0 0 14px;padding:12px 14px;border-radius:10px;font-weight:700;border:1.5px solid var(--rule)}
+.banner.okb{background:var(--okbg);border-color:var(--ok)}.banner.badb{background:var(--badbg);border-color:var(--bad)}
+.timer{font-family:"Barlow Condensed",sans-serif;font-size:28px;font-weight:700;white-space:nowrap}
+.timer.low{color:var(--bad)}
+.sync{font-size:13px;color:var(--soft)}
+.keys{font-size:13px;color:var(--soft);margin-top:12px}
+kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:2px 5px}
+.hist{font-size:13px;color:var(--soft)}
+#sets{flex-wrap:wrap}
+.t-yr{background:transparent;color:var(--soft);border:1px solid var(--rule);font-weight:400}
+.fig{margin:6px 0 14px;text-align:center}.fig img{max-width:100%;height:auto;max-height:360px;border:1px solid var(--rule);border-radius:10px;background:#fff}
+.mrows{display:grid;gap:8px}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg)}
+.mrow .k{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;text-align:center}
+.mrow select{font:inherit;font-size:15px;min-height:44px;width:100%;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}
+.mrow.r-ok{background:var(--okbg);border-color:var(--ok)}.mrow.r-bad{background:var(--badbg);border-color:var(--bad)}
+.mrow .note{grid-column:2;font-size:14px}
+.picks{display:grid;gap:10px;margin:18px auto 0;max-width:560px;text-align:left}
+.pick{display:block;width:100%;min-height:0;padding:12px 16px;text-align:left}
+.pick b{display:block;font-size:16px}.pick span{font-size:14px;color:var(--soft)}
+.pick:hover{border-color:var(--blue)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media(max-width:600px){.top p{display:none}.top{padding-top:14px}#ctl summary{display:flex;align-items:center;min-height:44px;margin-top:6px;font-weight:700;cursor:pointer;color:var(--blue)}.sticky{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}.opt{grid-template-columns:22px 22px minmax(0,1fr);padding:10px}.qpts{margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.opt{transition:background .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Simulador examen M1</h1>
+  <p>MASI26, 9 de diciembre. Varias opciones pueden ser correctas (o ninguna): +1 por cada correcta marcada, −0,5 por cada incorrecta.</p>
+  <details id="ctl" open><summary>Opciones del test</summary><div class="bar">
+    <span><span class="lbl">Modo</span>
+    <span class="seg" id="modes"><button data-mode="prac" aria-pressed="true">Practicar</button><button data-mode="sim" aria-pressed="false">Simulacro 60 min</button><button data-mode="fail" aria-pressed="false">Repasar falladas</button></span></span>
+    <span id="setWrap"><span class="lbl">Preguntas</span>
+    <span class="seg" id="sets"><button data-set="ALL" aria-pressed="true" title="Las preguntas de todos los bancos (2023, 2025, 2026 y otros años)">Todo el banco</button><button data-set="2026" aria-pressed="false">Banco 2026</button><button data-set="2025" aria-pressed="false">Banco 2025</button><button data-set="2023" aria-pressed="false">Banco 2023</button><button data-set="EX21" aria-pressed="false">Examen real 2021</button></span></span>
+    <span class="timer" id="timer" hidden></span>
+    <span class="chips" id="subs"></span>
+    <span class="seg" id="order"><button data-ord="seq" aria-pressed="true">En orden</button><button data-ord="rand" aria-pressed="false">Aleatorio</button></span>
+    <button id="reset">Empezar de nuevo</button>
+    <span class="sync" id="sync"></span>
+  </div></details>
+</header>
+<main>
+  <section>
+    <div class="sticky" id="mobileScore" hidden></div>
+    <article class="card" id="card"></article>
+  </section>
+  <aside>
+    <div class="card panel">
+      <h2>Tu nota</h2>
+      <div class="score"><div class="fig-num" id="nota">0,0</div><div><small>sobre 10 en lo respondido</small><span id="ptsline"></span></div></div>
+      <div class="stats"><div><b id="sOk">0</b><span>aciertos</span></div><div><b id="sBad">0</b><span>fallos</span></div><div><b id="sMiss">0</b><span>sin marcar</span></div></div>
+    </div>
+    <div class="card panel">
+      <h2>Por asignatura</h2>
+      <div class="scroll"><table><thead><tr><th>Asig.</th><th>Hechas</th><th>Puntos</th><th>Estado</th></tr></thead><tbody id="subTable"></tbody></table></div>
+      <p class="foot">Para aprobar cada asignatura: más aciertos que fallos y aciertos ≥ 40 % de las opciones correctas.</p>
+    </div>
+    <div class="card panel">
+      <h2 id="progTitle">Progreso</h2>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>perfecta</span><span><i style="background:var(--miss)"></i>a medias</span><span><i style="background:var(--bad)"></i>negativa</span><span><i style="background:var(--rule)"></i>0 puntos</span></div>
+    </div>
+    <p class="keys">Teclado: <kbd>1</kbd>…<kbd>9</kbd> marcan opciones, <kbd>Enter</kbd> corrige o avanza, <kbd>←</kbd> <kbd>→</kbd> cambian de pregunta.</p>
+    <p class="foot">Respuestas verificadas con las diapositivas, el examen corregido de 2021, cálculo propio y las guías de Bruno. Las del banco oficial suelen ser trampas.</p>
+  </aside>
+</main>
+<script>
+{
+const SUBJ=['IASI','FAE','OEI','AC','IAC'];
+const NAME={IASI:'Aircraft Systems Integration',FAE:'Fundamentals of Aeronautical Eng.',OEI:'Onboard Electronics & Instr.',AC:'Aeronautical Communications',IAC:'Aircraft Control'};
+const SIMCOUNT={IASI:7,FAE:20,OEI:10,AC:10,IAC:7};
+const SIMN=Object.values(SIMCOUNT).reduce((a,b)=>a+b,0);
+const KIND={EX21:'Examen real 2021',2026:'Examen con el banco 2026',2025:'Examen con el banco 2025',2023:'Examen con el banco 2023',MIX:'Examen mezclado'};
+const SIMMIN=60;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+const $=id=>document.getElementById(id);
+let Q=[];
+const fresh=()=>({mode:'prac',set:'ALL',subs:[...SUBJ],ord:'seq',t:0,hist:{},m:{prac:{list:[],pos:0,ans:{}},sim:{kind:'',list:[],pos:0,ans:{},start:0,done:false},fail:{list:[],pos:0,ans:{}}}});
+let S=fresh();
+const key=q=>(q.set||'BANCO')+'|'+q.subj+'|'+q.id;
+const M=()=>S.m[S.mode];
+const subs=()=>new Set(S.subs);
+let store=null;try{store=window.localStorage;store.setItem('_t','1');store.removeItem('_t')}catch(e){store=null}
+let remote=null,writing=false,pending=false,wtimer=null;
+function setSync(t){$('sync').textContent=t}
+async function pushRemote(){if(!remote)return;if(writing){pending=true;return}writing=true;try{await remote.set({s:JSON.stringify(S),t:S.t});setSync('Progreso guardado en tu cuenta')}catch(e){setSync('Progreso guardado solo en este navegador')}writing=false;if(pending){pending=false;pushRemote()}}
+function save(){S.t=Date.now();if(store){try{store.setItem('m1quiz2',JSON.stringify(S))}catch(e){}}clearTimeout(wtimer);wtimer=setTimeout(pushRemote,1500)}
+function adopt(d){if(!d||!d.m||!d.m.prac)return false;S=Object.assign(fresh(),d);S.m=Object.assign(fresh().m,d.m);if(!['ALL','2026','2025','2023','EX21'].includes(S.set))S.set='ALL';return true}
+const inSet=q=>S.set==='EX21'?q.set==='EX21':!q.set&&(S.set==='ALL'||(q.y||[]).includes(S.set));
+const isM=q=>q.type==='m';
+const answered=(q,a)=>!!a&&(isM(q)?a.sel.some(x=>x>=0):a.sel.length>0);
+const fmtN=n=>Number.isInteger(n)?String(n):fmt(n);
+function load(){if(!store)return;try{adopt(JSON.parse(store.getItem('m1quiz2')||'null'))}catch(e){}}
+async function initSync(){
+  const to=setTimeout(()=>{if(!remote)setSync('Progreso guardado solo en este navegador')},10000);
+  try{const use=window.claude&&window.claude.use;if(!use){clearTimeout(to);setSync(store?'Progreso guardado en este navegador':'');return}
+    const u=await window.claude.use('user'),db=await window.claude.use('db');
+    if(!u||!db){clearTimeout(to);setSync('Progreso guardado solo en este navegador');return}
+    const id=await u.id();if(!id){clearTimeout(to);setSync('Progreso guardado solo en este navegador');return}
+    const ref=db.doc('data/users/'+id+'/m1quiz');const snap=await ref.get();clearTimeout(to);remote=ref;
+    if(snap.exists){const d=snap.data();if(d&&d.t>(S.t||0)){try{if(adopt(JSON.parse(d.s))){validate();render(false)}}catch(e){}}}
+    setSync('Progreso sincronizado con tu cuenta');
+  }catch(e){clearTimeout(to);remote=null;setSync('Progreso guardado solo en este navegador')}
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function grade(q,sel){if(isM(q)){const n=q.slots.length,c=q.slots.filter((x,i)=>sel[i]===x.a).length,f=c/n;return{ok:f,bad:0,miss:1-f,max:1,pts:f,c,n}}let ok=0,bad=0,miss=0,max=0;q.o.forEach((o,i)=>{const m=sel.includes(i);if(o.ok){max++;m?ok++:miss++}else if(m)bad++});return{ok,bad,miss,max,pts:ok-0.5*bad}}
+function outcome(g){return g.bad===0&&Math.abs(g.ok-g.max)<1e-9?'ok':g.pts<0?'bad':g.pts>0?'part':'zero'}
+function build(){
+  const m=M(),ss=subs();
+  if(S.mode==='sim')return;
+  let idx=Q.map((q,i)=>i).filter(i=>inSet(Q[i])&&ss.has(Q[i].subj));
+  if(S.mode==='fail')idx=idx.filter(i=>{const h=S.hist[key(Q[i])];return h&&h.last!=='ok'});
+  if(S.ord==='rand'||S.mode==='fail')shuffle(idx);
+  m.list=idx;m.pos=0;if(S.mode==='fail')m.ans={};
+}
+function buildSim(kind){
+  const all=Q.map((q,i)=>i);let l=[];
+  if(kind==='EX21')l=all.filter(i=>Q[i].set==='EX21');
+  else SUBJ.forEach(s=>{
+    const groups={};
+    all.filter(i=>Q[i].subj===s).forEach(i=>{const q=Q[i];
+      if(q.set==='EX21'){if(kind!=='MIX')return;const g=q.dup||key(q);(groups[g]=groups[g]||[]).push(i);return}
+      if(kind!=='MIX'&&!(q.y||[]).includes(kind))return;(groups[q.subj+'|'+q.id]=groups[q.subj+'|'+q.id]||[]).push(i)});
+    const keys=shuffle(Object.keys(groups)).slice(0,SIMCOUNT[s]);
+    l=l.concat(keys.map(g=>{const c=groups[g];return c[Math.floor(Math.random()*c.length)]}));
+  });
+  S.m.sim={kind,list:l,pos:0,ans:{},start:Date.now(),done:false};
+}
+function validate(){for(const k of ['prac','sim','fail']){const m=S.m[k];if(m.list.some(i=>!Q[i]))m.list=[];if(m.pos>=m.list.length)m.pos=0}if(!M().list.length&&S.mode!=='sim')build()}
+function cur(){const m=M();return Q[m.list[m.pos]]}
+function isDone(q){const a=M().ans[key(q)];return S.mode==='sim'?S.m.sim.done:!!(a&&a.done)}
+function record(q,sel){if(isM(q)&&(!sel||!sel.length))sel=q.slots.map(()=>-1);const k=key(q),g=grade(q,sel),h=S.hist[k]||(S.hist[k]={n:0,ok:0,last:''});h.n++;if(outcome(g)==='ok')h.ok++;h.last=outcome(g)}
+function renderControls(){
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
+  for(const b of $('sets').children)b.setAttribute('aria-pressed',b.dataset.set===S.set);
+  for(const b of $('order').children)b.setAttribute('aria-pressed',b.dataset.ord===S.ord);
+  const sim=S.mode==='sim';$('setWrap').hidden=sim;$('order').hidden=sim||S.mode==='fail';$('subs').hidden=sim;
+  $('subs').innerHTML=SUBJ.map(s=>`<button data-sub="${s}" aria-pressed="${subs().has(s)}" title="${esc(NAME[s])}">${s}</button>`).join('');
+  $('reset').textContent=sim?'Nuevo simulacro':S.mode==='fail'?'Volver a mezclar':'Empezar de nuevo';
+  tick();
+}
+function tick(){const t=$('timer');if(S.mode!=='sim'||!S.m.sim.list.length){t.hidden=true;return}t.hidden=false;
+  if(S.m.sim.done){t.textContent='Entregado';t.classList.remove('low');return}
+  const left=Math.max(0,SIMMIN*60000-(Date.now()-S.m.sim.start));const mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+  t.textContent=`Quedan ${mm}:${String(ss).padStart(2,'0')}`;t.classList.toggle('low',left<5*60000);if(left===0)submit()}
+function stats(list,ans,sim){
+  const T={ok:0,bad:0,miss:0,max:0,pts:0,done:0},per={};SUBJ.forEach(s=>per[s]={n:0,tot:0,ok:0,bad:0,max:0,pts:0});
+  list.forEach(i=>{const q=Q[i];per[q.subj].tot++;const a=ans[key(q)];const d=sim?S.m.sim.done:!!(a&&a.done);if(!d)return;const g=grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[]));const p=per[q.subj];p.n++;p.ok+=g.ok;p.bad+=g.bad;p.max+=g.max;p.pts+=g.pts;T.ok+=g.ok;T.bad+=g.bad;T.miss+=g.miss;T.max+=g.max;T.pts+=g.pts;T.done++});
+  T.nota=T.max?Math.max(0,T.pts)/T.max*10:0;SUBJ.forEach(s=>{const p=per[s];p.pass=p.ok>p.bad&&p.ok>=0.4*p.max});return{T,per}}
+function renderCard(){
+  const c=$('card'),m=M();
+  if(S.mode==='sim'&&!m.list.length){
+    const pick=(k,t,d)=>`<button class="pick" data-simk="${k}"><b>${t}</b><span>${d}</span></button>`;
+    c.innerHTML=`<div class="empty"><p class="stem">Simulacro de examen, 60 minutos</p><p>Elige qué examen quieres hacer. No verás la corrección hasta entregar. Reparto del examen real: IASI 7, FAE 20, OEI 10, AC 10, IAC 7 (${SIMN} preguntas).</p>
+    <div class="picks">${pick('EX21','Examen real de 2021','Las 54 preguntas tal cual salieron, con sus opciones de ese año.')}
+    ${pick('MIX','Mezcla aleatoria de todo','54 preguntas al azar de todos los bancos y del examen de 2021, sin repetir pregunta y con el reparto real.')}
+    ${pick('2026','Banco 2026','54 preguntas al azar del banco de este año, con el reparto real.')}
+    ${pick('2025','Banco 2025','54 preguntas al azar del banco de 2025.')}
+    ${pick('2023','Banco 2023','54 preguntas al azar del banco de 2023.')}</div>
+    <p class="foot" style="margin-top:14px">Los tres bancos comparten casi todas las preguntas (192 están en los tres años); solo cambian unas pocas. Todas las preguntas del examen de 2021 están en algún banco, aunque con otras opciones.</p></div>`;return}
+  if(!m.list.length){c.innerHTML=S.mode==='fail'?'<div class="empty">No tienes preguntas falladas pendientes en este filtro. Practica primero y vuelve aquí.</div>':'<div class="empty">No hay preguntas con este filtro. Activa alguna asignatura.</div>';return}
+  const q=cur(),k=key(q),a=m.ans[k],done=isDone(q),mq=isM(q),sel=a?a.sel:(mq?q.slots.map(()=>-1):[]),sim=S.mode==='sim';
+  const g=done?grade(q,sel):null,h=S.hist[k];
+  const nAns=m.list.filter(i=>answered(Q[i],m.ans[key(Q[i])])).length;
+  const left=sim?(S.m.sim.done?0:m.list.length-nAns):m.list.length-m.list.filter(i=>m.ans[key(Q[i])]?.done).length;
+  const ncor=mq?0:q.o.filter(o=>o.ok).length;
+  let banner='';
+  if(sim&&S.m.sim.done){const {T,per}=stats(m.list,m.ans,true);const failed=SUBJ.filter(s=>per[s].n&&!per[s].pass);const ok=T.nota>=4.5&&!failed.length;banner=`<p class="banner ${ok?'okb':'badb'}">${esc(KIND[S.m.sim.kind]||'Simulacro')} entregado: ${fmt(T.nota)}/10, ${ok?'aprobado':'suspendido'}${failed.length?` (suspendes ${failed.join(', ')})`:''}. Revisa cada pregunta con las flechas o la cuadrícula.</p>`}
+  const yr=q.set==='EX21'?'<span class="tag t-EX21">Examen 2021</span>':(q.y&&q.y[0]==='otros'?'<span class="tag t-yr">Otros años</span>':`<span class="tag t-yr">Banco ${(q.y||[]).join(' · ')}</span>`);
+  let body='';
+  if(mq){
+    body=`${q.img?`<div class="fig"><img src="${esc(q.img)}" alt="Figura de la pregunta ${esc(q.id)}"></div>`:''}<div class="mrows">${q.slots.map((x,i)=>{
+      const v=sel[i]??-1;let cls='',note='';
+      if(done){const ok=v===x.a;cls=ok?'r-ok':'r-bad';note=`<span class="note"><b style="color:var(${ok?'--ok':'--bad'})">${ok?'✓ Bien':v<0?'Sin contestar':'✗ Mal'}</b>${ok?'':` Era: <b>${esc(q.terms[x.a])}</b>`}${x.low?' <span class="mini">confianza media</span>':''}</span>`}
+      return `<div class="mrow ${cls}"><span class="k">${esc(x.l)}</span><select class="mslot" data-s="${i}" ${done?'disabled':''} aria-label="Término para ${esc(x.l)}"><option value="-1">Elige…</option>${q.terms.map((t,j)=>`<option value="${j}" ${v===j?'selected':''}>${esc(t)}</option>`).join('')}</select>${note}</div>`}).join('')}</div>`;
+  }else{
+    body=`${q.img?`<div class="fig"><img src="${esc(q.img)}" alt="Figura de la pregunta ${esc(q.id)}"></div>`:''}<div class="opts">${q.o.map((o,i)=>{
+    const mk=sel.includes(i);let cls='',v='';
+    if(done){if(o.ok&&mk){cls='r-ok';v='✓ Correcta, +1'}else if(!o.ok&&mk){cls='r-bad';v='✗ Incorrecta, −0,5'}else if(o.ok&&!mk){cls='r-miss';v='Te faltó: era correcta'}else{cls='r-quiet';v='Falsa, bien dejada'}}
+    else if(mk)cls='on';
+    const tags=done?[o.src&&o.src.includes('bank')?'<span class="mini">propuesta del banco</span>':'',o.low?'<span class="mini">confianza media</span>':''].join(''):'';
+    const note=done?(`<span class="note"><span class="verdict">${v}</span>${tags}${o.n?' '+esc(o.n):''}</span>`+(o.fix?`<span class="fix">Corregido: ${esc(o.fix)}</span>`:'')):'';
+    return `<label class="opt ${cls}${done?' done':''}" data-i="${i}"><span class="k">${String.fromCharCode(97+i)}</span><input type="checkbox" ${mk?'checked':''} ${done?'disabled':''} aria-label="Opción ${String.fromCharCode(97+i)}"><span>${esc(o.t)}${note}</span></label>`}).join('')}</div>`;
+  }
+  const hint=mq?(done?`Acertaste ${g.c} de ${g.n} etiquetas.`:'Elige el término de cada etiqueta. Puntúa proporcional (3 de 5 = 0,6) y no resta.'):(done?(ncor===0?'Ninguna opción era correcta.':`Tenía ${ncor} ${ncor>1?'opciones correctas':'opción correcta'}.`):'Marca todas las que creas correctas. Puede haber varias o ninguna.');
+  c.innerHTML=`${banner}<div class="meta"><span class="tag t-${q.subj}">${q.subj}</span>${yr}<span>Pregunta ${esc(q.id)}</span><span>${m.pos+1} de ${m.list.length}${sim&&!S.m.sim.done?`, sin contestar ${left}`:`, quedan ${left}`}</span>${h&&!sim?`<span class="hist">Historial: ${h.ok} de ${h.n} perfectas</span>`:''}</div>
+  <p class="stem">${esc(q.q)}</p>
+  <p class="hint">${hint}</p>
+  ${body}
+  <div class="actions">
+    <button id="prev" ${m.pos===0?'disabled':''}>← Anterior</button>
+    ${sim&&!S.m.sim.done?`<button class="primary" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button><button id="submit">Entregar examen</button>`:done?`<button class="primary" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button>${sim?'':'<button id="retry">Reintentar</button>'}`:`<button class="primary" id="check">Corregir</button><button id="skip">Saltar</button>`}
+    ${done?`<span class="qpts" style="color:${outcome(g)==='ok'?'var(--ok)':g.pts<0?'var(--bad)':'var(--ink)'}">${g.pts>0?'+':''}${fmt(g.pts)} de ${g.max}</span>`:''}
+  </div>
+  ${done?`<div class="expl"><h2>Por qué</h2><div>${esc(q.e.charAt(0).toUpperCase()+q.e.slice(1))}</div>${q.s?`<div class="src">Fuente: ${esc(q.s)}</div>`:''}</div>`:''}`;
+}
+function renderSide(){
+  const m=M(),sim=S.mode==='sim';
+  const list=sim?m.list:(S.mode==='fail'?m.list:Q.map((q,i)=>i).filter(i=>inSet(Q[i])&&subs().has(Q[i].subj)));
+  const {T,per}=stats(list,m.ans,sim);
+  const show=!sim||S.m.sim.done;
+  $('nota').textContent=show?fmt(T.nota):'?';
+  $('nota').style.color=show&&T.max?(T.nota>=5?'var(--ok)':'var(--bad)'):'var(--ink)';
+  $('ptsline').textContent=sim&&!S.m.sim.done?'Se calcula al entregar':T.max?`${fmt(T.pts)} puntos de ${fmtN(T.max)} posibles`:'Responde alguna pregunta';
+  $('sOk').textContent=show?fmtN(T.ok):'-';$('sBad').textContent=show?fmtN(T.bad):'-';$('sMiss').textContent=show?fmtN(T.miss):'-';
+  $('subTable').innerHTML=SUBJ.filter(s=>per[s].tot).map(s=>{const p=per[s];let st='sin datos',cl='';if(p.n){st=p.pass?'aprueba':'suspende';cl=p.pass?'pass':'fail'}return `<tr><td>${s}</td><td>${p.n}/${p.tot}</td><td>${p.n?fmt(p.pts)+' / '+fmtN(p.max):'-'}</td><td class="${cl}">${st}</td></tr>`}).join('');
+  const nd=sim?(S.m.sim.done?m.list.length:m.list.filter(i=>answered(Q[i],m.ans[key(Q[i])])).length):m.list.filter(i=>m.ans[key(Q[i])]?.done).length;
+  $('progTitle').textContent=`${sim&&!S.m.sim.done?'Contestadas':'Progreso'}: ${nd} de ${m.list.length}`;
+  $('grid').innerHTML=m.list.map((qi,p)=>{const q=Q[qi],a=m.ans[key(q)];let c='';if(isDone(q)){c='c-'+outcome(grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[])))}else if(sim&&answered(q,a))c='c-zero';return `<button class="cell ${c}${p===m.pos?' cur':''}" data-p="${p}" aria-label="Pregunta ${p+1}" title="${esc(q.subj+' '+q.id)}"></button>`}).join('');
+  const mb=$('mobileScore');mb.hidden=!window.matchMedia('(max-width:600px)').matches;mb.textContent=`${show?`Nota ${fmt(T.nota)}/10, ${fmt(T.pts)} puntos. `:''}Pregunta ${m.list.length?m.pos+1:0} de ${m.list.length}`;mb.style.padding='8px 0';mb.style.fontWeight='700';
+}
+function render(doSave=true){renderControls();renderCard();renderSide();if(doSave)save()}
+function setSlot(i,v){const q=cur();if(!q||isDone(q)||!isM(q))return;const m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:q.slots.map(()=>-1),done:false});a.sel[i]=v;renderSide();save()}
+function toggle(i){const q=cur();if(!q||isDone(q)||isM(q))return;const m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:[],done:false});a.sel=a.sel.includes(i)?a.sel.filter(x=>x!==i):[...a.sel,i];renderCard();if(S.mode==='sim')renderSide();save()}
+function check(){const q=cur(),m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:isM(q)?q.slots.map(()=>-1):[],done:false});a.done=true;record(q,a.sel);render()}
+function submit(){const m=S.m.sim;if(m.done)return;m.done=true;m.list.forEach(i=>{const q=Q[i],a=m.ans[key(q)];record(q,a?a.sel:[])});m.pos=0;render()}
+function go(p){const m=M();if(p<0||p>=m.list.length)return;m.pos=p;render();$('card').scrollIntoView({block:'nearest'})}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,.opt');if(!t)return;
+  if(t.dataset.simk){buildSim(t.dataset.simk);render();return}
+  if(t.classList.contains('opt')){e.preventDefault();toggle(+t.dataset.i);return}
+  if(t.dataset.mode){S.mode=t.dataset.mode;if(S.mode!=='sim'&&(!M().list.length||S.mode==='fail'))build();render();return}
+  if(t.dataset.set){S.set=t.dataset.set;build();render();return}
+  if(t.dataset.sub){const s=subs();s.has(t.dataset.sub)?s.delete(t.dataset.sub):s.add(t.dataset.sub);S.subs=[...s];build();render();return}
+  if(t.dataset.ord){S.ord=t.dataset.ord;build();render();return}
+  if(t.dataset.p){go(+t.dataset.p);return}
+  const id=t.id;
+  if(id==='check')check();else if(id==='next'||id==='skip')go(M().pos+1);else if(id==='prev')go(M().pos-1);
+  else if(id==='submit'){const ask=$('submit');if(ask.dataset.sure){submit()}else{ask.dataset.sure='1';ask.textContent='¿Seguro? Pulsa otra vez'}}
+  else if(id==='retry'){delete M().ans[key(cur())];render()}
+  else if(id==='reset'){if(S.mode==='sim'){S.m.sim={kind:'',list:[],pos:0,ans:{},start:0,done:false}}else{if(S.mode==='prac')S.m.prac.ans={};build()}render()}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('mslot'))setSlot(+t.dataset.s,+t.value)});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input[type=text],textarea,select')||!M().list.length||e.metaKey||e.ctrlKey||e.altKey)return;
+  const q=cur(),done=isDone(q);
+  if(/^[1-9]$/.test(e.key)&&!done&&!isM(q)){const i=+e.key-1;if(i<q.o.length)toggle(i)}
+  else if(e.key==='Enter'){e.preventDefault();if(S.mode==='sim'||done)go(M().pos+1);else check()}
+  else if(e.key==='ArrowRight')go(M().pos+1);else if(e.key==='ArrowLeft')go(M().pos-1);
+});
+window.addEventListener('resize',()=>renderSide());
+if(window.matchMedia('(max-width:600px)').matches)$('ctl').open=false;
+const ticker=setInterval(()=>{if(S.mode==='sim')tick()},1000);
+fetch('preguntas.json').then(r=>r.json()).then(d=>{Q=d;load();validate();render(false);initSync()}).catch(()=>{$('card').innerHTML='<div class="empty">No se han podido cargar las preguntas. Recarga la página.</div>'});
+}
+</script>
+</body>
+</html>
