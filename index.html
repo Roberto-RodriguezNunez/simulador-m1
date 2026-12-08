@@ -259,7 +259,7 @@ function renderCard(){
   const left=sim?(S.m.sim.done?0:m.list.length-nAns):m.list.length-m.list.filter(i=>m.ans[key(Q[i])]?.done).length;
   const ncor=mq?0:q.o.filter(o=>o.ok).length;
   let banner='';
-  if(sim&&S.m.sim.done){const {T,per}=stats(m.list,m.ans,true);const failed=SUBJ.filter(s=>per[s].n&&!per[s].pass);const ok=T.nota>=4.5&&!failed.length;banner=`<p class="banner ${ok?'okb':'badb'}">${esc(KIND[S.m.sim.kind]||'Simulacro')} entregado: ${fmt(T.nota)}/10, ${ok?'aprobado':'suspendido'}${failed.length?` (suspendes ${failed.join(', ')})`:''}. Revisa cada pregunta con las flechas o la cuadrícula.</p>`}
+  if(sim&&S.m.sim.done){const {T,per}=stats(m.list,m.ans,true);const failed=SUBJ.filter(s=>per[s].n&&!per[s].pass);const ok=T.nota>=4.5&&!failed.length;banner=`<p class="banner ${ok?'okb':'badb'}">${esc(KIND[S.m.sim.kind]||'Simulacro')} entregado: ${fmt(T.nota)}/10, ${ok?'aprobado':'suspendido'}${failed.length?` (suspendes ${failed.join(', ')})`:''}. Revisa cada pregunta con las flechas o la cuadrícula.</p>`;const rev=m.list.map(i=>Q[i]).filter(q=>{const a=m.ans[key(q)];return outcome(grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[])))!=='ok'}).map(q=>q.subj+' '+q.id);if(rev.length)banner+=`<p class="banner" style="user-select:all">Para repasar (${rev.length} no perfectas): ${esc(rev.join(', '))}</p>`}
   const yr=q.set==='EX21'?'<span class="tag t-EX21">Examen 2021</span>':(q.y&&q.y[0]==='otros'?'<span class="tag t-yr">Otros años</span>':`<span class="tag t-yr">Banco ${(q.y||[]).join(' · ')}</span>`);
   let body='';
   if(mq){
