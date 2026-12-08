@@ -218,7 +218,7 @@ function buildSim(kind){
     const keys=shuffle(Object.keys(groups)).slice(0,SIMCOUNT[s]);
     l=l.concat(keys.map(g=>{const c=groups[g];return c[Math.floor(Math.random()*c.length)]}));
   });
-  S.m.sim={kind,list:l,pos:0,ans:{},start:Date.now(),done:false,instant:!!S.simInstant};
+  if(S.simRand!==false&&kind!=='EX21')shuffle(l);S.m.sim={kind,list:l,pos:0,ans:{},start:Date.now(),done:false,instant:!!S.simInstant};
 }
 function validate(){for(const k of ['prac','sim','fail']){const m=S.m[k];if(m.list.some(i=>!Q[i]))m.list=[];if(m.pos>=m.list.length)m.pos=0}if(!M().list.length&&S.mode!=='sim')build()}
 function cur(){const m=M();return Q[m.list[m.pos]]}
@@ -235,8 +235,8 @@ function renderControls(){
 }
 function tick(){const t=$('timer');if(S.mode!=='sim'||!S.m.sim.list.length){t.hidden=true;return}t.hidden=false;
   if(S.m.sim.done){t.textContent='Entregado';t.classList.remove('low');return}
-  const left=Math.max(0,SIMMIN*60000-(Date.now()-S.m.sim.start));const mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
-  t.textContent=`Quedan ${mm}:${String(ss).padStart(2,'0')}`;t.classList.toggle('low',left<5*60000);if(left===0)submit()}
+  const rem=SIMMIN*60000-(Date.now()-S.m.sim.start),a=Math.abs(rem),mm=Math.floor(a/60000),ss=Math.floor(a%60000/1000),ts=`${mm}:${String(ss).padStart(2,'0')}`;
+  t.textContent=rem>=0?`Quedan ${ts}`:`Tiempo cumplido (+${ts})`;t.classList.toggle('low',rem<5*60000)}
 function stats(list,ans,sim){
   const T={ok:0,bad:0,miss:0,max:0,pts:0,done:0},per={};SUBJ.forEach(s=>per[s]={n:0,tot:0,ok:0,bad:0,max:0,pts:0});
   list.forEach(i=>{const q=Q[i];per[q.subj].tot++;const a=ans[key(q)];const d=sim?(S.m.sim.done||(!!S.m.sim.instant&&!!(a&&a.done))):!!(a&&a.done);if(!d)return;const g=grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[]));const p=per[q.subj];p.n++;p.ok+=g.ok;p.bad+=g.bad;p.max+=g.max;p.pts+=g.pts;T.ok+=g.ok;T.bad+=g.bad;T.miss+=g.miss;T.max+=g.max;T.pts+=g.pts;T.done++});
@@ -245,7 +245,7 @@ function renderCard(){
   const c=$('card'),m=M();
   if(S.mode==='sim'&&!m.list.length){
     const pick=(k,t,d)=>`<button class="pick" data-simk="${k}"><b>${t}</b><span>${d}</span></button>`;
-    c.innerHTML=`<div class="empty"><p class="stem">Simulacro de examen, 60 minutos</p><label class="instant" style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-weight:700;cursor:pointer"><input type="checkbox" id="instant" ${S.simInstant?'checked':''} style="width:18px;height:18px"> Ver al momento si acierto cada pregunta (al corregirla queda bloqueada)</label><p>Elige qué examen quieres hacer. Tu práctica y tu historial no se borran. Reparto del examen real: IASI 7, FAE 20, OEI 10, AC 10, IAC 7 (${SIMN} preguntas).</p>
+    c.innerHTML=`<div class="empty"><p class="stem">Simulacro de examen, 60 minutos</p><label class="instant" style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-weight:700;cursor:pointer"><input type="checkbox" id="instant" ${S.simInstant?'checked':''} style="width:18px;height:18px"> Ver al momento si acierto cada pregunta (al corregirla queda bloqueada)</label><label class="instant" style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:700;cursor:pointer"><input type="checkbox" id="simrand" ${S.simRand!==false?'checked':''} style="width:18px;height:18px"> Preguntas en orden aleatorio, mezclando asignaturas (el examen real de 2021 va siempre en su orden)</label><p>El tiempo es orientativo: al llegar a 60 minutos te avisa, pero puedes seguir contestando y entregar cuando quieras.</p><p>Elige qué examen quieres hacer. Tu práctica y tu historial no se borran. Reparto del examen real: IASI 7, FAE 20, OEI 10, AC 10, IAC 7 (${SIMN} preguntas).</p>
     <div class="picks">${pick('EX21','Examen real de 2021','Las 54 preguntas tal cual salieron, con sus opciones de ese año.')}
     ${pick('MIX','Mezcla aleatoria de todo','54 preguntas al azar de todos los bancos y del examen de 2021, sin repetir pregunta y con el reparto real.')}
     ${pick('2026','Banco 2026','54 preguntas al azar del banco de este año, con el reparto real.')}
@@ -324,7 +324,7 @@ document.addEventListener('click',e=>{
   else if(id==='retry'){delete M().ans[key(cur())];render()}
   else if(id==='reset'){if(S.mode==='sim'){S.m.sim={kind:'',list:[],pos:0,ans:{},start:0,done:false}}else{if(S.mode==='prac')S.m.prac.ans={};build()}render()}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='instant'){S.simInstant=t.checked;save();return}if(t.classList&&t.classList.contains('mslot'))setSlot(+t.dataset.s,+t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='instant'){S.simInstant=t.checked;save();return}if(t.id==='simrand'){S.simRand=t.checked;save();return}if(t.classList&&t.classList.contains('mslot'))setSlot(+t.dataset.s,+t.value)});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input[type=text],textarea,select')||!M().list.length||e.metaKey||e.ctrlKey||e.altKey)return;
   const q=cur(),done=isDone(q);
