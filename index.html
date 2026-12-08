@@ -218,11 +218,11 @@ function buildSim(kind){
     const keys=shuffle(Object.keys(groups)).slice(0,SIMCOUNT[s]);
     l=l.concat(keys.map(g=>{const c=groups[g];return c[Math.floor(Math.random()*c.length)]}));
   });
-  S.m.sim={kind,list:l,pos:0,ans:{},start:Date.now(),done:false};
+  S.m.sim={kind,list:l,pos:0,ans:{},start:Date.now(),done:false,instant:!!S.simInstant};
 }
 function validate(){for(const k of ['prac','sim','fail']){const m=S.m[k];if(m.list.some(i=>!Q[i]))m.list=[];if(m.pos>=m.list.length)m.pos=0}if(!M().list.length&&S.mode!=='sim')build()}
 function cur(){const m=M();return Q[m.list[m.pos]]}
-function isDone(q){const a=M().ans[key(q)];return S.mode==='sim'?S.m.sim.done:!!(a&&a.done)}
+function isDone(q){const a=M().ans[key(q)];return S.mode==='sim'?(S.m.sim.done||(!!S.m.sim.instant&&!!(a&&a.done))):!!(a&&a.done)}
 function record(q,sel){if(isM(q)&&(!sel||!sel.length))sel=q.slots.map(()=>-1);const k=key(q),g=grade(q,sel),h=S.hist[k]||(S.hist[k]={n:0,ok:0,last:''});h.n++;if(outcome(g)==='ok')h.ok++;h.last=outcome(g)}
 function renderControls(){
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
@@ -239,13 +239,13 @@ function tick(){const t=$('timer');if(S.mode!=='sim'||!S.m.sim.list.length){t.hi
   t.textContent=`Quedan ${mm}:${String(ss).padStart(2,'0')}`;t.classList.toggle('low',left<5*60000);if(left===0)submit()}
 function stats(list,ans,sim){
   const T={ok:0,bad:0,miss:0,max:0,pts:0,done:0},per={};SUBJ.forEach(s=>per[s]={n:0,tot:0,ok:0,bad:0,max:0,pts:0});
-  list.forEach(i=>{const q=Q[i];per[q.subj].tot++;const a=ans[key(q)];const d=sim?S.m.sim.done:!!(a&&a.done);if(!d)return;const g=grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[]));const p=per[q.subj];p.n++;p.ok+=g.ok;p.bad+=g.bad;p.max+=g.max;p.pts+=g.pts;T.ok+=g.ok;T.bad+=g.bad;T.miss+=g.miss;T.max+=g.max;T.pts+=g.pts;T.done++});
+  list.forEach(i=>{const q=Q[i];per[q.subj].tot++;const a=ans[key(q)];const d=sim?(S.m.sim.done||(!!S.m.sim.instant&&!!(a&&a.done))):!!(a&&a.done);if(!d)return;const g=grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[]));const p=per[q.subj];p.n++;p.ok+=g.ok;p.bad+=g.bad;p.max+=g.max;p.pts+=g.pts;T.ok+=g.ok;T.bad+=g.bad;T.miss+=g.miss;T.max+=g.max;T.pts+=g.pts;T.done++});
   T.nota=T.max?Math.max(0,T.pts)/T.max*10:0;SUBJ.forEach(s=>{const p=per[s];p.need=Math.ceil(0.4*p.n-1e-9);p.pass=p.ok>p.bad&&p.ok>=p.need});return{T,per}}
 function renderCard(){
   const c=$('card'),m=M();
   if(S.mode==='sim'&&!m.list.length){
     const pick=(k,t,d)=>`<button class="pick" data-simk="${k}"><b>${t}</b><span>${d}</span></button>`;
-    c.innerHTML=`<div class="empty"><p class="stem">Simulacro de examen, 60 minutos</p><p>Elige qué examen quieres hacer. No verás la corrección hasta entregar. Reparto del examen real: IASI 7, FAE 20, OEI 10, AC 10, IAC 7 (${SIMN} preguntas).</p>
+    c.innerHTML=`<div class="empty"><p class="stem">Simulacro de examen, 60 minutos</p><label class="instant" style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-weight:700;cursor:pointer"><input type="checkbox" id="instant" ${S.simInstant?'checked':''} style="width:18px;height:18px"> Ver al momento si acierto cada pregunta (al corregirla queda bloqueada)</label><p>Elige qué examen quieres hacer. Tu práctica y tu historial no se borran. Reparto del examen real: IASI 7, FAE 20, OEI 10, AC 10, IAC 7 (${SIMN} preguntas).</p>
     <div class="picks">${pick('EX21','Examen real de 2021','Las 54 preguntas tal cual salieron, con sus opciones de ese año.')}
     ${pick('MIX','Mezcla aleatoria de todo','54 preguntas al azar de todos los bancos y del examen de 2021, sin repetir pregunta y con el reparto real.')}
     ${pick('2026','Banco 2026','54 preguntas al azar del banco de este año, con el reparto real.')}
@@ -283,7 +283,7 @@ function renderCard(){
   ${body}
   <div class="actions">
     <button id="prev" ${m.pos===0?'disabled':''}>← Anterior</button>
-    ${sim&&!S.m.sim.done?`<button class="primary" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button><button id="submit">Entregar examen</button>`:done?`<button class="primary" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button>${sim?'':'<button id="retry">Reintentar</button>'}`:`<button class="primary" id="check">Corregir</button><button id="skip">Saltar</button>`}
+    ${sim&&!S.m.sim.done?`${S.m.sim.instant&&!done?'<button class="primary" id="check">Corregir</button>':''}<button class="${S.m.sim.instant&&!done?'':'primary'}" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button><button id="submit">Entregar examen</button>`:done?`<button class="primary" id="next" ${m.pos===m.list.length-1?'disabled':''}>Siguiente →</button>${sim?'':'<button id="retry">Reintentar</button>'}`:`<button class="primary" id="check">Corregir</button><button id="skip">Saltar</button>`}
     ${done?`<span class="qpts" style="color:${outcome(g)==='ok'?'var(--ok)':g.pts<0?'var(--bad)':'var(--ink)'}">${g.pts>0?'+':''}${fmt(g.pts)} de ${g.max}</span>`:''}
   </div>
   ${done?`<div class="expl"><h2>Por qué</h2><div>${esc(q.e.charAt(0).toUpperCase()+q.e.slice(1))}</div>${q.s?`<div class="src">Fuente: ${esc(q.s)}</div>`:''}</div>`:''}`;
@@ -292,10 +292,10 @@ function renderSide(){
   const m=M(),sim=S.mode==='sim';
   const list=sim?m.list:(S.mode==='fail'?m.list:Q.map((q,i)=>i).filter(i=>inSet(Q[i])&&subs().has(Q[i].subj)));
   const {T,per}=stats(list,m.ans,sim);
-  const show=!sim||S.m.sim.done;
+  const show=!sim||S.m.sim.done||!!S.m.sim.instant;
   $('nota').textContent=show?fmt(T.nota):'?';
   $('nota').style.color=show&&T.max?(T.nota>=4.5?'var(--ok)':'var(--bad)'):'var(--ink)';
-  $('ptsline').textContent=sim&&!S.m.sim.done?'Se calcula al entregar':T.max?`${fmt(T.pts)} puntos de ${fmtN(T.max)} posibles`:'Responde alguna pregunta';
+  $('ptsline').textContent=sim&&!S.m.sim.done&&!S.m.sim.instant?'Se calcula al entregar':sim&&!S.m.sim.done?(T.max?`${fmt(T.pts)} puntos de ${fmtN(T.max)} en las corregidas`:'Corrige alguna pregunta'):T.max?`${fmt(T.pts)} puntos de ${fmtN(T.max)} posibles`:'Responde alguna pregunta';
   $('sOk').textContent=show?fmtN(T.ok):'-';$('sBad').textContent=show?fmtN(T.bad):'-';$('sMiss').textContent=show?fmtN(T.miss):'-';
   $('subTable').innerHTML=SUBJ.filter(s=>per[s].tot).map(s=>{const p=per[s];let st='sin datos',cl='';if(p.n){const why=[];if(!(p.ok>p.bad))why.push('más fallos que aciertos');if(p.ok<p.need)why.push(p.need-p.ok===1?'falta 1 acierto':`faltan ${p.need-p.ok} aciertos`);st=p.pass?'aprueba':'suspende: '+why.join(' y ');cl=p.pass?'pass':'fail'}return `<tr><td>${s}</td><td>${p.n}/${p.tot}</td><td>${p.n?`${fmtN(p.ok)} / ${fmtN(p.bad)} <span class="mini">(mín. ${p.need})</span>`:'-'}</td><td class="${cl}">${st}</td></tr>`}).join('');
   const nd=sim?(S.m.sim.done?m.list.length:m.list.filter(i=>answered(Q[i],m.ans[key(Q[i])])).length):m.list.filter(i=>m.ans[key(Q[i])]?.done).length;
@@ -306,7 +306,7 @@ function renderSide(){
 function render(doSave=true){renderControls();renderCard();renderSide();if(doSave)save()}
 function setSlot(i,v){const q=cur();if(!q||isDone(q)||!isM(q))return;const m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:q.slots.map(()=>-1),done:false});a.sel[i]=v;renderSide();save()}
 function toggle(i){const q=cur();if(!q||isDone(q)||isM(q))return;const m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:[],done:false});a.sel=a.sel.includes(i)?a.sel.filter(x=>x!==i):[...a.sel,i];renderCard();if(S.mode==='sim')renderSide();save()}
-function check(){const q=cur(),m=M(),k=key(q);const a=m.ans[k]||(m.ans[k]={sel:isM(q)?q.slots.map(()=>-1):[],done:false});a.done=true;record(q,a.sel);render()}
+function check(){const q=cur(),m=M(),k=key(q);if(isDone(q))return;const a=m.ans[k]||(m.ans[k]={sel:isM(q)?q.slots.map(()=>-1):[],done:false});a.done=true;if(S.mode!=='sim')record(q,a.sel);render()}
 function submit(){const m=S.m.sim;if(m.done)return;m.done=true;m.list.forEach(i=>{const q=Q[i],a=m.ans[key(q)];record(q,a?a.sel:[])});m.pos=0;render()}
 function go(p){const m=M();if(p<0||p>=m.list.length)return;m.pos=p;render();$('card').scrollIntoView({block:'nearest'})}
 document.addEventListener('click',e=>{
@@ -324,12 +324,12 @@ document.addEventListener('click',e=>{
   else if(id==='retry'){delete M().ans[key(cur())];render()}
   else if(id==='reset'){if(S.mode==='sim'){S.m.sim={kind:'',list:[],pos:0,ans:{},start:0,done:false}}else{if(S.mode==='prac')S.m.prac.ans={};build()}render()}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('mslot'))setSlot(+t.dataset.s,+t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='instant'){S.simInstant=t.checked;save();return}if(t.classList&&t.classList.contains('mslot'))setSlot(+t.dataset.s,+t.value)});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input[type=text],textarea,select')||!M().list.length||e.metaKey||e.ctrlKey||e.altKey)return;
   const q=cur(),done=isDone(q);
   if(/^[1-9]$/.test(e.key)&&!done&&!isM(q)){const i=+e.key-1;if(i<q.o.length)toggle(i)}
-  else if(e.key==='Enter'){e.preventDefault();if(S.mode==='sim'||done)go(M().pos+1);else check()}
+  else if(e.key==='Enter'){e.preventDefault();if(done||(S.mode==='sim'&&!S.m.sim.instant))go(M().pos+1);else check()}
   else if(e.key==='ArrowRight')go(M().pos+1);else if(e.key==='ArrowLeft')go(M().pos-1);
 });
 window.addEventListener('resize',()=>renderSide());
