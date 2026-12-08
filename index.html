@@ -145,8 +145,8 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--rule);border-botto
     </div>
     <div class="card panel">
       <h2>Por asignatura</h2>
-      <div class="scroll"><table><thead><tr><th>Asig.</th><th>Hechas</th><th>Puntos</th><th>Estado</th></tr></thead><tbody id="subTable"></tbody></table></div>
-      <p class="foot">Para aprobar cada asignatura: más aciertos que fallos y aciertos ≥ 40 % de las opciones correctas.</p>
+      <div class="scroll"><table><thead><tr><th>Asig.</th><th>Hechas</th><th>Aciertos / fallos</th><th>Estado</th></tr></thead><tbody id="subTable"></tbody></table></div>
+      <p class="foot">Como en el examen: cada asignatura se aprueba con más aciertos que fallos (se cuentan, no se puntúan) y con aciertos ≥ 40 % de sus preguntas. Además, la nota global tiene que llegar a 4,5.</p>
     </div>
     <div class="card panel">
       <h2 id="progTitle">Progreso</h2>
@@ -240,7 +240,7 @@ function tick(){const t=$('timer');if(S.mode!=='sim'||!S.m.sim.list.length){t.hi
 function stats(list,ans,sim){
   const T={ok:0,bad:0,miss:0,max:0,pts:0,done:0},per={};SUBJ.forEach(s=>per[s]={n:0,tot:0,ok:0,bad:0,max:0,pts:0});
   list.forEach(i=>{const q=Q[i];per[q.subj].tot++;const a=ans[key(q)];const d=sim?S.m.sim.done:!!(a&&a.done);if(!d)return;const g=grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[]));const p=per[q.subj];p.n++;p.ok+=g.ok;p.bad+=g.bad;p.max+=g.max;p.pts+=g.pts;T.ok+=g.ok;T.bad+=g.bad;T.miss+=g.miss;T.max+=g.max;T.pts+=g.pts;T.done++});
-  T.nota=T.max?Math.max(0,T.pts)/T.max*10:0;SUBJ.forEach(s=>{const p=per[s];p.pass=p.ok>p.bad&&p.ok>=0.4*p.max});return{T,per}}
+  T.nota=T.max?Math.max(0,T.pts)/T.max*10:0;SUBJ.forEach(s=>{const p=per[s];p.need=Math.ceil(0.4*p.n-1e-9);p.pass=p.ok>p.bad&&p.ok>=p.need});return{T,per}}
 function renderCard(){
   const c=$('card'),m=M();
   if(S.mode==='sim'&&!m.list.length){
@@ -294,10 +294,10 @@ function renderSide(){
   const {T,per}=stats(list,m.ans,sim);
   const show=!sim||S.m.sim.done;
   $('nota').textContent=show?fmt(T.nota):'?';
-  $('nota').style.color=show&&T.max?(T.nota>=5?'var(--ok)':'var(--bad)'):'var(--ink)';
+  $('nota').style.color=show&&T.max?(T.nota>=4.5?'var(--ok)':'var(--bad)'):'var(--ink)';
   $('ptsline').textContent=sim&&!S.m.sim.done?'Se calcula al entregar':T.max?`${fmt(T.pts)} puntos de ${fmtN(T.max)} posibles`:'Responde alguna pregunta';
   $('sOk').textContent=show?fmtN(T.ok):'-';$('sBad').textContent=show?fmtN(T.bad):'-';$('sMiss').textContent=show?fmtN(T.miss):'-';
-  $('subTable').innerHTML=SUBJ.filter(s=>per[s].tot).map(s=>{const p=per[s];let st='sin datos',cl='';if(p.n){st=p.pass?'aprueba':'suspende';cl=p.pass?'pass':'fail'}return `<tr><td>${s}</td><td>${p.n}/${p.tot}</td><td>${p.n?fmt(p.pts)+' / '+fmtN(p.max):'-'}</td><td class="${cl}">${st}</td></tr>`}).join('');
+  $('subTable').innerHTML=SUBJ.filter(s=>per[s].tot).map(s=>{const p=per[s];let st='sin datos',cl='';if(p.n){const why=[];if(!(p.ok>p.bad))why.push('más fallos que aciertos');if(p.ok<p.need)why.push(p.need-p.ok===1?'falta 1 acierto':`faltan ${p.need-p.ok} aciertos`);st=p.pass?'aprueba':'suspende: '+why.join(' y ');cl=p.pass?'pass':'fail'}return `<tr><td>${s}</td><td>${p.n}/${p.tot}</td><td>${p.n?`${fmtN(p.ok)} / ${fmtN(p.bad)} <span class="mini">(mín. ${p.need})</span>`:'-'}</td><td class="${cl}">${st}</td></tr>`}).join('');
   const nd=sim?(S.m.sim.done?m.list.length:m.list.filter(i=>answered(Q[i],m.ans[key(Q[i])])).length):m.list.filter(i=>m.ans[key(Q[i])]?.done).length;
   $('progTitle').textContent=`${sim&&!S.m.sim.done?'Contestadas':'Progreso'}: ${nd} de ${m.list.length}`;
   $('grid').innerHTML=m.list.map((qi,p)=>{const q=Q[qi],a=m.ans[key(q)];let c='';if(isDone(q)){c='c-'+outcome(grade(q,a?a.sel:(isM(q)?q.slots.map(()=>-1):[])))}else if(sim&&answered(q,a))c='c-zero';return `<button class="cell ${c}${p===m.pos?' cur':''}" data-p="${p}" aria-label="Pregunta ${p+1}" title="${esc(q.subj+' '+q.id)}"></button>`}).join('');
