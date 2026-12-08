@@ -335,7 +335,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('resize',()=>renderSide());
 if(window.matchMedia('(max-width:600px)').matches)$('ctl').open=false;
 const ticker=setInterval(()=>{if(S.mode==='sim')tick()},1000);
-fetch('preguntas.json').then(r=>r.json()).then(d=>{Q=d;load();validate();render(false);initSync()}).catch(()=>{$('card').innerHTML='<div class="empty">No se han podido cargar las preguntas. Recarga la página.</div>'});
+fetch('preguntas.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{Q=d;load();validate();render(false);initSync()}).catch(()=>{$('card').innerHTML='<div class="empty">No se han podido cargar las preguntas. Recarga la página.</div>'});
 }
 </script>
 </body>
